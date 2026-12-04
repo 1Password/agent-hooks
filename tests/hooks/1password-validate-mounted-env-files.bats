@@ -413,3 +413,29 @@ _assert_file_disabled_deny() {
     _assert_file_disabled_deny
 }
 
+# ============================================================================
+# is_project_mount: directory-boundary matching
+# ============================================================================
+
+setup_project_mount_tests() {
+    source "${PROJECT_ROOT}/lib/paths.sh"
+    eval "$(_extract_func is_project_mount "${HOOK_SCRIPT}")"
+
+    mkdir -p "${BATS_TEST_TMPDIR}/dev/test" "${BATS_TEST_TMPDIR}/dev/testwebsite"
+}
+
+@test "is_project_mount does not match sibling directory sharing a name prefix" {
+    setup_project_mount_tests
+
+    run is_project_mount "${BATS_TEST_TMPDIR}/dev/testwebsite/.env" "${BATS_TEST_TMPDIR}/dev/test"
+
+    [[ $status -eq 1 ]]
+}
+
+@test "is_project_mount matches mount inside the workspace" {
+    setup_project_mount_tests
+
+    run is_project_mount "${BATS_TEST_TMPDIR}/dev/test/.env" "${BATS_TEST_TMPDIR}/dev/test"
+
+    [[ $status -eq 0 ]]
+}
