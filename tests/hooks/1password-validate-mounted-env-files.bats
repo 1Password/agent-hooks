@@ -419,6 +419,7 @@ _assert_file_disabled_deny() {
 
 setup_project_mount_tests() {
     source "${PROJECT_ROOT}/lib/paths.sh"
+    source "${PROJECT_ROOT}/lib/logging.sh"
     eval "$(_extract_func is_project_mount "${HOOK_SCRIPT}")"
 
     mkdir -p "${BATS_TEST_TMPDIR}/dev/test" "${BATS_TEST_TMPDIR}/dev/testwebsite"
@@ -438,4 +439,20 @@ setup_project_mount_tests() {
     run is_project_mount "${BATS_TEST_TMPDIR}/dev/test/.env" "${BATS_TEST_TMPDIR}/dev/test"
 
     [[ $status -eq 0 ]]
+}
+
+@test "is_project_mount does not match sibling directory reached through .." {
+    setup_project_mount_tests
+
+    run is_project_mount "${BATS_TEST_TMPDIR}/dev/test/../testwebsite/.env" "${BATS_TEST_TMPDIR}/dev/test"
+
+    [[ $status -eq 1 ]]
+}
+
+@test "is_project_mount does not match .. path that can't be resolved" {
+    setup_project_mount_tests
+
+    run is_project_mount "${BATS_TEST_TMPDIR}/dev/test/../testwebsite/missing/.env" "${BATS_TEST_TMPDIR}/dev/test"
+
+    [[ $status -eq 1 ]]
 }

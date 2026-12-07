@@ -140,17 +140,16 @@ is_project_mount() {
     normalized_mount=$(normalize_path "$mount_path")
     normalized_project=$(normalize_path "$project_path")
 
-    # Ensure project paths end with / so prefix matching respects directory boundaries
-    local project_prefix="$project_path"
-    [[ "$normalized_project" != */ ]] && normalized_project="${normalized_project}/"
+    # Ensure the project prefix ends with / so prefix matching respects directory boundaries
+    local project_prefix="$normalized_project"
     [[ "$project_prefix" != */ ]] && project_prefix="${project_prefix}/"
 
+    # normalize_path leaves .. in place when it can't resolve the path, so a prefix match can't be trusted
+    [[ "/${normalized_mount}/" == */../* ]] && return 1
+
     # Check if mount path starts with project path (mount is within project)
-    # Also check original paths in case normalization failed
-    if [[ "$normalized_mount" == "$normalized_project"* ]] || \
-       [[ "$normalized_mount" == "$project_path" ]] || \
-       [[ "$mount_path" == "$project_prefix"* ]] || \
-       [[ "$mount_path" == "$project_path" ]]; then
+    if [[ "$normalized_mount" == "$project_prefix"* ]] || \
+       [[ "$normalized_mount" == "$normalized_project" ]]; then
         return 0
     fi
 
