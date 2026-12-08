@@ -419,7 +419,6 @@ _assert_file_disabled_deny() {
 
 setup_project_mount_tests() {
     source "${PROJECT_ROOT}/lib/paths.sh"
-    source "${PROJECT_ROOT}/lib/logging.sh"
     eval "$(_extract_func is_project_mount "${HOOK_SCRIPT}")"
 
     mkdir -p "${BATS_TEST_TMPDIR}/dev/test" "${BATS_TEST_TMPDIR}/dev/testwebsite"
@@ -449,10 +448,18 @@ setup_project_mount_tests() {
     [[ $status -eq 1 ]]
 }
 
-@test "is_project_mount does not match .. path that can't be resolved" {
-    setup_project_mount_tests
+@test "denies TOML-required mount with .. inside the workspace when its folder is missing" {
+    local home="${BATS_TEST_TMPDIR}/home"
+    mkdir -p "$home"
 
-    run is_project_mount "${BATS_TEST_TMPDIR}/dev/test/../testwebsite/missing/.env" "${BATS_TEST_TMPDIR}/dev/test"
+    # sub/../missing/.env points to <ws>/missing/.env, which is inside the workspace.
+    # sub/ doesn't exist, so normalize_path can't resolve the path.
+    local ws="${BATS_TEST_TMPDIR}/workspace"
+    mkdir -p "$ws/.1password"
+    printf '%s\n' 'mount_paths = ["sub/../missing/.env"]' > "$ws/.1password/environments.toml"
+
+    run env HOME="$home" bash "$HOOK_SCRIPT" <<<"$(_canonical_for_root "$ws")"
 
     [[ $status -eq 1 ]]
+    printf '%s' "$output" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("decision")=="deny", d'
 }

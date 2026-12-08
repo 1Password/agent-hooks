@@ -144,9 +144,6 @@ is_project_mount() {
     local project_prefix="$normalized_project"
     [[ "$project_prefix" != */ ]] && project_prefix="${project_prefix}/"
 
-    # normalize_path leaves .. in place when it can't resolve the path, so a prefix match can't be trusted
-    [[ "/${normalized_mount}/" == */../* ]] && return 1
-
     # Check if mount path starts with project path (mount is within project)
     if [[ "$normalized_mount" == "$project_prefix"* ]] || \
        [[ "$normalized_mount" == "$normalized_project" ]]; then
